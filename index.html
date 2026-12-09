@@ -4479,7 +4479,7 @@
           ['NOT', tiene ? cl(j.media * 10) : '--'], ['MEJ', tiene ? cl(j.best * 10) : '--'], ['REG', j.std !== null ? cl(100 - j.std * 30) : '--'],
           ['GOL', tiene ? cl(j.gpp / maxG * 99) : '--'], ['PRE', nJ ? cl(j.pj / nJ * 100) : '--'], ['VAL', cl(j.valor / maxV * 99)] ] };
       }
-      window.RayoFicha = { datos: function(n){ const j = J.find(p => p.nombre === n); return j ? cartaDatos(j) : null; } };
+      window.RayoFicha = { datos: function(n){ const j = J.find(p => p.nombre === n); return j ? cartaDatos(j) : { nombre: n, ovr: null, pos: (n === 'Gerard Stinson' || n === 'Víctor Comes') ? 'ENT' : 'INV', tier: 'oro', adj: n === 'Gerard Stinson' ? 'Entrenador' : n === 'Víctor Comes' ? '2º entrenador' : 'Invitado', attr: [['NOT','--'],['MEJ','--'],['REG','--'],['GOL','--'],['PRE','--'],['VAL','--']] }; } };
 
       function abrir(j){
         if(!j) return;
@@ -4586,7 +4586,7 @@
       const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
       const ini = n => n.split(' ').map(x => x[0]).slice(0,2).join('');
       const f1 = n => n.toFixed(1).replace('.', ',');
-      let J = [], root = null, jn = '', rival = '', estado = 'abierta', abre = null, cierra = null, doble = [], minVotos = 3;
+      let J = [], JA = [], root = null, jn = '', rival = '', estado = 'abierta', abre = null, cierra = null, doble = [], minVotos = 3;
       let yo = null, votos = {}, notasDB = {}, paso = 'quien', idx = 0, mis = {}, mvp = null, enviando = false, msg = '', msgTipo = '', verAdmin = false;
       let premDB = {}, prem = { def: null, cre: null, del: null }, premOn = false; /* PREM_ON_FLAG */
       const PREM = [
@@ -4603,7 +4603,7 @@
       const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
       const diaTxt = t => { const d = new Date(t); return ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
       function calcEstado(){ const t = Date.now(); if(abre && t < abre) return 'prox'; if(cierra && t > cierra) return 'cerrada'; return 'abierta'; }
-      const candidatos = () => J.filter(j => j.nombre !== yo);
+      const candidatos = () => JA.filter(j => j.nombre !== yo);
       const yaVoto = () => !!(yo && (votos[yo] || notasDB[yo]));
 
       function guardarBorrador(){ if(yo) LS.set(clave(), JSON.stringify({ mis, mvp, prem, idx, paso })); }
@@ -4633,7 +4633,7 @@
       /* ---- cálculo de medias ---- */
       function medias(){
         const out = {};
-        J.forEach(j => {
+        JA.forEach(j => {
           let s = 0, w = 0, n = 0;
           Object.keys(notasDB).forEach(v => {
             const x = notasDB[v] && notasDB[v][j.nombre];
@@ -4645,7 +4645,7 @@
       }
       function tablaNotas(titulo){
         const m = medias();
-        const lista = J.map(j => ({ j, n: m[j.nombre].n, media: m[j.nombre].media })).filter(x => x.n > 0).sort((a,b) => (b.n >= minVotos) - (a.n >= minVotos) || b.media - a.media);
+        const lista = JA.map(j => ({ j, n: m[j.nombre].n, media: m[j.nombre].media })).filter(x => x.n > 0).sort((a,b) => (b.n >= minVotos) - (a.n >= minVotos) || b.media - a.media);
         if(!lista.length) return '<div class="vt-box vt-notas-fin"><h3><span>📝</span>' + titulo + '</h3><div class="vt-msg">Todavía no hay notas.</div></div>';
         const validas = lista.filter(x => x.n >= minVotos);
         const txt = 'NOTAS: ' + validas.map(x => x.j.nombre.split(' ')[0] + ' - ' + f1(x.media)).join(', ');
@@ -4658,16 +4658,16 @@
         const cont = {};
         Object.keys(votos).forEach(v => { const c = votos[v]; if(typeof c === 'string') cont[c] = (cont[c] || 0) + 1; });
         const med = medias();
-        const lista = J.map(j => ({ j, n: cont[j.nombre] || 0, media: (med[j.nombre] && med[j.nombre].media !== null) ? med[j.nombre].media : -1, nn: med[j.nombre] ? med[j.nombre].n : 0 })).filter(x => x.n > 0).sort((a,b) => b.n - a.n || b.media - a.media || b.nn - a.nn || a.j.nombre.localeCompare(b.j.nombre));
+        const lista = JA.map(j => ({ j, n: cont[j.nombre] || 0, media: (med[j.nombre] && med[j.nombre].media !== null) ? med[j.nombre].media : -1, nn: med[j.nombre] ? med[j.nombre].n : 0 })).filter(x => x.n > 0).sort((a,b) => b.n - a.n || b.media - a.media || b.nn - a.nn || a.j.nombre.localeCompare(b.j.nombre));
         const ya = {}; Object.keys(votos).forEach(v => ya[v] = true); Object.keys(notasDB).forEach(v => ya[v] = true);
         const total = Object.keys(ya).length, mx = lista.length ? lista[0].n : 1;
-        let h = '<div class="vt-box"><h3><span>🏆</span>' + (final ? 'MVP del partido' : 'MVP en directo') + '</h3><p class="s">' + total + ' de ' + J.length + ' jugadores han votado.</p>';
+        let h = '<div class="vt-box"><h3><span>🏆</span>' + (final ? 'MVP del partido' : 'MVP en directo') + '</h3><p class="s">' + total + ' de ' + JA.length + ' jugadores han votado.</p>';
         if(final && lista.length){
           const g = lista[0], desempate = lista.filter(x => x.n === g.n).length > 1;
           h += '<div class="vt-ganador"><div class="corona">👑</div><div class="f">' + (g.j.foto ? '<img src="' + g.j.foto + '" alt="">' : '') + '</div><div class="n">' + esc(g.j.nombre) + '</div><div class="v">MVP de la Jornada ' + esc(jn) + ' con ' + g.n + ' voto' + (g.n === 1 ? '' : 's') + (desempate ? ' · desempate por mejor nota media' : '') + '</div></div>';
         }
         h += '<div class="vt-res">' + (lista.length ? lista.map((x, i) => '<div class="vt-r' + (i === 0 ? ' lider' : '') + '"><div class="pos">' + (i + 1) + '</div><div class="av">' + (x.j.foto ? '<img src="' + x.j.foto + '" alt="">' : '') + '</div><div class="nm">' + esc(x.j.nombre) + '</div><div class="br"><i style="width:' + Math.round(x.n / mx * 100) + '%"></i></div><div class="num">' + x.n + '</div></div>').join('') : '<div class="vt-msg">Todavía no hay votos.</div>') + '</div>';
-        h += '<div class="vt-quien-falta"><span>Han votado:</span>' + J.map(j => '<span class="c' + (ya[j.nombre] ? ' ya' : '') + '">' + esc(j.nombre.split(' ')[0]) + (ya[j.nombre] ? ' ✓' : '') + '</span>').join('') + '</div></div>';
+        h += '<div class="vt-quien-falta"><span>Han votado:</span>' + JA.map(j => '<span class="c' + (ya[j.nombre] ? ' ya' : '') + '">' + esc(j.nombre.split(' ')[0]) + (ya[j.nombre] ? ' ✓' : '') + '</span>').join('') + '</div></div>';
         return h;
       }
 
@@ -4676,7 +4676,7 @@
         PREM.forEach(q => {
           const cont = {};
           Object.keys(premDB).forEach(v => { const c = premDB[v] && premDB[v][q[0]]; if(typeof c === 'string') cont[c] = (cont[c] || 0) + 1; });
-          const lista = J.map(j => ({ j, n: cont[j.nombre] || 0, media: (med[j.nombre] && med[j.nombre].media !== null) ? med[j.nombre].media : -1, nn: med[j.nombre] ? med[j.nombre].n : 0 })).filter(x => x.n > 0).sort((a,b) => b.n - a.n || b.media - a.media || b.nn - a.nn || a.j.nombre.localeCompare(b.j.nombre));
+          const lista = JA.map(j => ({ j, n: cont[j.nombre] || 0, media: (med[j.nombre] && med[j.nombre].media !== null) ? med[j.nombre].media : -1, nn: med[j.nombre] ? med[j.nombre].n : 0 })).filter(x => x.n > 0).sort((a,b) => b.n - a.n || b.media - a.media || b.nn - a.nn || a.j.nombre.localeCompare(b.j.nombre));
           if(lista.length) out.push({ clave: q[0], titulo: q[1], ic: q[2], j: lista[0].j, n: lista[0].n, lista });
         });
         return out;
@@ -4691,12 +4691,12 @@
       function ganador(){
         const cont = {}; Object.keys(votos).forEach(v => { const c = votos[v]; if(typeof c === 'string') cont[c] = (cont[c] || 0) + 1; });
         const med = medias();
-        const lista = J.map(j => ({ j, n: cont[j.nombre] || 0, media: (med[j.nombre] && med[j.nombre].media !== null) ? med[j.nombre].media : -1, nn: med[j.nombre] ? med[j.nombre].n : 0 })).filter(x => x.n > 0).sort((a,b) => b.n - a.n || b.media - a.media || b.nn - a.nn || a.j.nombre.localeCompare(b.j.nombre));
+        const lista = JA.map(j => ({ j, n: cont[j.nombre] || 0, media: (med[j.nombre] && med[j.nombre].media !== null) ? med[j.nombre].media : -1, nn: med[j.nombre] ? med[j.nombre].n : 0 })).filter(x => x.n > 0).sort((a,b) => b.n - a.n || b.media - a.media || b.nn - a.nn || a.j.nombre.localeCompare(b.j.nombre));
         return lista.length ? lista[0] : null;
       }
       function notasLista(){
         const m = medias();
-        return J.map(j => ({ nombre: j.nombre, media: m[j.nombre].media, n: m[j.nombre].n, carta: window.RayoFicha ? RayoFicha.datos(j.nombre) : null })).filter(x => x.n >= minVotos && x.media !== null).sort((a, b) => a.media - b.media || a.n - b.n || a.nombre.localeCompare(b.nombre));
+        return JA.map(j => ({ nombre: j.nombre, media: m[j.nombre].media, n: m[j.nombre].n, carta: window.RayoFicha ? RayoFicha.datos(j.nombre) : null })).filter(x => x.n >= minVotos && x.media !== null).sort((a, b) => a.media - b.media || a.n - b.n || a.nombre.localeCompare(b.nombre));
       }
       function claveRev(){ return 'rayo-mvp-revelado-j' + jn; }
       function revelado(){ try { return localStorage.getItem(claveRev()) === '1'; } catch(e){ return false; } }
@@ -4704,8 +4704,8 @@
       function progresoVotos(cerrada){
         const ya = {}; Object.keys(votos).forEach(v => ya[v] = true); Object.keys(notasDB).forEach(v => ya[v] = true);
         const total = Object.keys(ya).length;
-        return '<div class="vt-box"><h3><span>🗳️</span>' + (cerrada ? 'Votación cerrada' : 'Votación en marcha') + '</h3><p class="s">' + total + ' de ' + J.length + ' jugadores han votado.' + (cerrada ? '' : ' El MVP se revelará cuando cierre la votación.') + '</p>' +
-          '<div class="vt-quien-falta"><span>Han votado:</span>' + J.map(j => '<span class="c' + (ya[j.nombre] ? ' ya' : '') + '">' + esc(j.nombre.split(' ')[0]) + (ya[j.nombre] ? ' ✓' : '') + '</span>').join('') + '</div></div>';
+        return '<div class="vt-box"><h3><span>🗳️</span>' + (cerrada ? 'Votación cerrada' : 'Votación en marcha') + '</h3><p class="s">' + total + ' de ' + JA.length + ' jugadores han votado.' + (cerrada ? '' : ' El MVP se revelará cuando cierre la votación.') + '</p>' +
+          '<div class="vt-quien-falta"><span>Han votado:</span>' + JA.map(j => '<span class="c' + (ya[j.nombre] ? ' ya' : '') + '">' + esc(j.nombre.split(' ')[0]) + (ya[j.nombre] ? ' ✓' : '') + '</span>').join('') + '</div></div>';
       }
       function cajaRevelar(){
         return '<div class="vt-box vt-reveal"><div class="big">🏆</div><h3>¡Ya hay MVP!</h3><p class="s">La votación ha terminado. ' + (ganadoresPremios().length ? '¿Listo para ver los premios y el MVP de la Jornada ' : '¿Listo para ver quién se lleva el MVP de la Jornada ') + esc(jn) + '?</p><button type="button" class="vt-reveal-btn" data-reveal="1">Revelar MVP</button></div>';
@@ -4751,7 +4751,7 @@
         const admin = doble.length && yo && doble.indexOf(yo) >= 0;
         if(!yo){
           h += '<div class="vt-box"><h3><span>1</span>¿Quién eres?</h3><p class="s">Elige tu nombre. Se queda guardado en este móvil.</p><div class="vt-grid">' +
-            J.map(j => '<button type="button" class="vt-p" data-yo="' + esc(j.nombre) + '"><div class="f">' + avatar(j) + '</div><div class="n">' + esc(j.nombre) + '</div></button>').join('') + '</div></div>';
+            JA.map(j => '<button type="button" class="vt-p" data-yo="' + esc(j.nombre) + '"><div class="f">' + avatar(j) + '</div><div class="n">' + esc(j.nombre) + '</div></button>').join('') + '</div></div>';
           root.innerHTML = h; return;
         }
         const quien = '<div class="vt-quien">Votas como <b>' + esc(yo) + '</b><button type="button" id="vt-cambiar">No soy yo</button></div>';
@@ -4838,13 +4838,17 @@
       async function iniciar(){
         root = document.getElementById('vt-root'); if(!root) return;
         J = (window.RAYO_JUGADORES || []).slice();
+        /* invitados de la jornada (jugadores fuera de la plantilla que han jugado): data-invitados="Nombre Apellido|Otro Nombre". Se pueden puntuar y votar, pero no votan. */
+        /* cuerpo técnico: siempre pueden votar y ser votados */
+        const STAFF = [{ nombre: 'Gerard Stinson', foto: 'data:image/jpeg;base64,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', pos: 'ENT', staff: true }, { nombre: 'Víctor Comes', foto: '', pos: 'ENT', staff: true }];
+        JA = J.concat(STAFF.filter(t => !J.some(j => j.nombre === t.nombre))).concat((root.dataset.invitados || '').split('|').map(s => s.trim()).filter(Boolean).filter(n => !J.some(j => j.nombre === n)).map(n => ({ nombre: n, foto: '', pos: 'INV', invitado: true })));
         jn = root.dataset.jornada || ''; rival = root.dataset.rival || '';
         doble = (root.dataset.doble || '').split('|').map(s => s.trim()).filter(Boolean);
         minVotos = parseInt(root.dataset.min || '3', 10) || 3; premOn = root.dataset.premios === '1';
         abre = root.dataset.abre ? new Date(root.dataset.abre).getTime() : null; cierra = root.dataset.cierra ? new Date(root.dataset.cierra).getTime() : null;
         if(isNaN(abre)) abre = null; if(isNaN(cierra)) cierra = null;
         estado = calcEstado(); setInterval(tickCd, 1000);
-        const g = LS.get('rayo_votante'); if(g && J.some(j => j.nombre === g)){ yo = g; leerBorrador(); }
+        const g = LS.get('rayo_votante'); if(g && JA.some(j => j.nombre === g)){ yo = g; leerBorrador(); }
         root.addEventListener('click', e => {
           const t = e.target;
           let a;
