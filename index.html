@@ -2344,6 +2344,24 @@
     .clasificacion-tabla td.col-equipo{ white-space:normal; line-height:1.1; }
     .col-pos{ width:24px; }
   }
+
+  /* ===== Resultados desplegables ===== */
+  .resultado-card{ flex-direction:column; }
+  .resultado-card.tiene-det .resultado-fila{ cursor:pointer; position:relative; padding-right:46px; }
+  .resultado-card.tiene-det .resultado-fila::after{ content:'›'; position:absolute; right:18px; top:50%; transform:translateY(-50%) rotate(90deg); font-size:26px; line-height:1; color:var(--amarillo); transition:transform .25s; }
+  .resultado-card.abierto .resultado-fila::after{ transform:translateY(-50%) rotate(-90deg); }
+  .resultado-card.tiene-det:hover{ border-color:rgba(255,204,51,.4); }
+  .res-det{ display:none; padding:2px 22px 18px; border-top:1px solid rgba(255,255,255,.08); }
+  .resultado-card.abierto .res-det{ display:block; animation:resdet .25s ease; }
+  @keyframes resdet{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+  .res-det .rd-f{ margin-top:14px; }
+  .res-det .rd-t{ font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:1.5px; font-size:12px; color:var(--amarillo); margin-bottom:6px; font-weight:700; }
+  .res-det .rd-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .res-det .rd-chip{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:5px 12px; font-size:14px; color:#fff; }
+  .res-det .rd-chip.mvp{ background:rgba(255,204,51,.14); border-color:rgba(255,204,51,.45); }
+  .res-det .rd-chip b{ color:var(--amarillo); font-family:'Anton',sans-serif; font-weight:400; margin-left:4px; }
+  .res-det .rd-vacio{ font-size:13.5px; color:rgba(255,255,255,.55); font-style:italic; }
+  .res-det .rd-fecha{ font-size:13px; color:rgba(255,255,255,.6); margin-top:12px; }
 </style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2439,17 +2457,17 @@
 </div>
   <div class="navwrap">
   <div class="grupos" role="tablist" aria-label="Zonas de la web">
-    <button type="button" class="grupo-btn activo" data-g="equipo">Equipo</button>
-    <button type="button" class="grupo-btn" data-g="comp">Liga</button>
+    <button type="button" class="grupo-btn" data-g="equipo">Equipo</button>
+    <button type="button" class="grupo-btn activo" data-g="comp">Liga</button>
     <button type="button" class="grupo-btn" data-g="jug">Jugadores</button>
     <button type="button" class="grupo-btn" data-g="club">Club</button>
   </div>
   <nav class="tabs" role="tablist" aria-label="Secciones del club">
-    <button class="tab-btn activo" data-panel="historia" role="tab" aria-selected="true">Historia</button>
+    <button class="tab-btn" data-panel="historia" role="tab" aria-selected="false">Historia</button>
     <button class="tab-btn" data-panel="plantilla" role="tab" aria-selected="false">Plantilla</button>
     <button class="tab-btn" data-panel="evolucion" role="tab" aria-selected="false">Evolución</button>
     <button class="tab-btn" data-panel="proximo" role="tab" aria-selected="false">Próximo partido</button>
-    <button class="tab-btn" data-panel="resultados" role="tab" aria-selected="false">Resultados</button>
+    <button class="tab-btn activo" data-panel="resultados" role="tab" aria-selected="true">Resultados</button>
     <button class="tab-btn" data-panel="clasificacion" role="tab" aria-selected="false">Clasificación</button>
     <button class="tab-btn" data-panel="goleadores" role="tab" aria-selected="false">Goleadores</button>
     <button class="tab-btn" data-panel="votacion" role="tab" aria-selected="false">Votar partido</button>
@@ -2464,7 +2482,7 @@
   </div>
 
   <main>
-    <section id="historia" class="panel activo">
+    <section id="historia" class="panel">
       <h2><span class="num">01</span> Historia</h2>
       <div class="linea"></div>
 
@@ -3382,7 +3400,7 @@
       <p class="evolucion-nota">* Goleadores actualizados tras la Jornada 10. Media de goles por partido jugado (PJ según las jornadas en las que hay puntuación en Evolución).</p>
     </section>
 
-    <section id="resultados" class="panel">
+    <section id="resultados" class="panel activo">
       <h2><span class="num">07</span> Resultados</h2>
       <div class="linea"></div>
 
@@ -5395,6 +5413,52 @@
   });
 </script>
 <script>
+/* ===== Resultados: detalle de cada partido ===== */
+(function(){
+  var P = {
+    10: { f: 'Sábado 5 de diciembre', g: ['Esteve Badía'] },
+    9:  { f: 'Sábado 28 de noviembre', g: ['Esteve Badía', 'Enrik Vera'] },
+    8:  { f: 'Sábado 21 de noviembre', g: ['Albert González'] },
+    7:  { f: 'Sábado 14 de noviembre', g: ['Albert González', 'Esteve Badía', 'Enrik Vera'] },
+    6:  { f: 'Sábado 7 de noviembre', g: ['Luis López', 'Albert González', 'Rubén Acedo'] }
+  };
+  function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function notas(n){
+    var out = [];
+    document.querySelectorAll('#evolucion tbody tr').forEach(function(tr){
+      var c = tr.querySelectorAll('td'); if(!c[n]) return;
+      var v = parseFloat(String(c[n].textContent).trim().replace(',', '.')); if(isNaN(v)) return;
+      out.push({ n: c[0].textContent.trim(), v: v, t: c[n].textContent.trim() });
+    });
+    return out.sort(function(a, b){ return b.v - a.v; });
+  }
+  function det(c, n){
+    var d = P[n] || {}, mvp = ((c.querySelector('.mvp-nombre') || {}).textContent || '').trim(), G = (window.RAYO_GANADORES || {})[n], h = '';
+    if(d.f) h += '<div class="rd-fecha">📅 ' + d.f + '</div>';
+    var gl = ''; if(d.g){ var cuenta = {}; d.g.forEach(function(x){ cuenta[x] = (cuenta[x] || 0) + 1; }); gl = Object.keys(cuenta).map(function(x){ return '<span class="rd-chip">⚽ ' + esc(x) + (cuenta[x] > 1 ? ' <b>×' + cuenta[x] + '</b>' : '') + '</span>'; }).join(''); }
+    h += '<div class="rd-f"><div class="rd-t">Goles del Rayo</div>' + (gl ? '<div class="rd-chips">' + gl + '</div>' : '<div class="rd-vacio">Todavía no está registrado quién marcó en este partido.</div>') + '</div>';
+    if(mvp) h += '<div class="rd-f"><div class="rd-t">MVP del partido</div><div class="rd-chips"><span class="rd-chip mvp">🏆 ' + esc(mvp) + '</span></div></div>';
+    if(G) h += '<div class="rd-f"><div class="rd-t">Premios individuales</div><div class="rd-chips"><span class="rd-chip">🛡️ Mejor defensa · ' + esc(G.def) + '</span><span class="rd-chip">🧠 Mejor creador · ' + esc(G.cre) + '</span><span class="rd-chip">🎯 Mejor delantero · ' + esc(G.del) + '</span></div></div>';
+    var nt = notas(n); if(nt.length) h += '<div class="rd-f"><div class="rd-t">Notas de los jugadores</div><div class="rd-chips">' + nt.map(function(x){ return '<span class="rd-chip">' + esc(x.n) + '<b>' + x.t + '</b></span>'; }).join('') + '</div></div>';
+    return h;
+  }
+  function iniciar(){
+    document.querySelectorAll('#resultados .resultado-card').forEach(function(c){
+      if(c.classList.contains('tiene-det')) return;
+      var jr = (c.querySelector('.resultado-jornada') || {}).textContent || '', m = jr.match(/Jornada\s+(\d+)/i); if(!m) return;
+      var n = parseInt(m[1], 10), fila = c.querySelector('.resultado-fila'); if(!fila) return;
+      c.classList.add('tiene-det'); fila.setAttribute('role', 'button'); fila.setAttribute('tabindex', '0'); fila.setAttribute('aria-expanded', 'false');
+      var box = document.createElement('div'); box.className = 'res-det'; c.appendChild(box);
+      function alternar(){ var ab = !c.classList.contains('abierto'); if(ab && !box.innerHTML) box.innerHTML = det(c, n); c.classList.toggle('abierto', ab); fila.setAttribute('aria-expanded', ab ? 'true' : 'false'); }
+      fila.addEventListener('click', alternar);
+      fila.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); alternar(); } });
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+</script>
+
+<script>
 /* ===== Grupos de pestañas ===== */
 (function(){
   var G = { historia:'equipo', plantilla:'equipo', evolucion:'equipo', proximo:'comp', resultados:'comp', clasificacion:'comp', goleadores:'comp', votacion:'jug', premios:'jug', comparador:'jug', fantasy:'jug', tienda:'club', socios:'club', carnet:'club', minijuego:'club' };
@@ -5403,7 +5467,7 @@
   function show(g){ var nv = document.querySelector('nav.tabs'); if(nv) nv.scrollLeft = 0; gb.forEach(function(b){ var on = b.dataset.g === g; b.classList.toggle('activo', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); tb.forEach(function(b){ b.hidden = G[b.dataset.panel] !== g; }); }
   tb.forEach(function(b){ b.addEventListener('click', function(){ var g = G[b.dataset.panel]; last[g] = b.dataset.panel; show(g); }); });
   gb.forEach(function(b){ b.addEventListener('click', function(){ var g = b.dataset.g; show(g); var t = document.querySelector('.tab-btn[data-panel="' + (last[g] || FIRST[g]) + '"]'); if(t) t.click(); }); });
-  show('equipo');
+  last.comp = 'resultados'; show('comp');
   /* punto rojo en Jugadores / Votar partido cuando hay votación abierta */
   function pulso(){ var y = document.getElementById('ya-votar'); var abierta = !!(y && y.offsetParent !== null && !y.classList.contains('hecho')); var gj = document.querySelector('.grupo-btn[data-g="jug"]'), tv = document.querySelector('.tab-btn[data-panel="votacion"]'); if(gj) gj.classList.toggle('vota', abierta); if(tv) tv.classList.toggle('vota', abierta); }
   setInterval(pulso, 1500); setTimeout(pulso, 600);
