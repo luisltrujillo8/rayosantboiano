@@ -2329,6 +2329,7 @@
   .mes-nombre{ font-family:'Anton',sans-serif; font-size:clamp(24px,6.5vw,34px); line-height:1.05; margin:2px 0; }
   .mes-det{ color:rgba(255,255,255,.82); font-size:14px; line-height:1.35; }
   .mes-pts{ margin-top:6px; font-family:'Anton',sans-serif; color:var(--amarillo); font-size:20px; }
+  .mes-nota{ font-size:12.5px; color:rgba(255,255,255,.6); margin:8px 2px 0; }
   .mes-seg{ margin-top:8px; display:grid; gap:6px; }
   .mes-seg .f{ display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:center; background:rgba(255,255,255,.05); border-radius:10px; padding:7px 10px; font-size:14px; }
   .mes-seg .f .p{ font-family:'Anton',sans-serif; color:var(--amarillo); }
@@ -3615,7 +3616,7 @@
 
       <div class="pr-bloque" id="pr-mes">
         <div class="pr-titulo"><span class="n">00</span> Jugador del mes</div>
-        <p class="pr-sub">El mejor de cada mes según el <b>Índice Rayo</b> de los partidos de ese mes (nota media × 10, +5 por gol, +6 por MVP, +4 por premio de puesto y +1,5 por partido jugado). Hacen falta 3 partidos jugados en el mes.</p>
+        <p class="pr-sub">El mejor de cada mes según el <b>Índice Rayo</b> de los partidos de ese mes (nota media × 10, +5 por gol, +6 por MVP, +4 por premio de puesto y +1,5 por partido jugado). Cuentan todos los jugadores, sin mínimo de partidos.</p>
         <div id="pr-mes-box"></div>
       </div>
 
@@ -5387,7 +5388,13 @@
     { mes: 'Noviembre', jornadas: 'J6 a J9', top: [
       { n: 'Albert González', pts: 114.8, det: '4 partidos · 8,8 de media · 3 goles · 1 MVP' },
       { n: 'Esteve Badía', pts: 110.5, det: '3 partidos · 9,0 de media · 2 goles · 1 MVP' },
-      { n: 'Luis López', pts: 98.8, det: '3 partidos · 8,3 de media · 1 gol · 1 MVP' } ] }
+      { n: 'Luis López', pts: 98.8, det: '3 partidos · 8,3 de media · 1 gol · 1 MVP' } ] },
+    { mes: 'Diciembre', jornadas: 'tras J10', prov: true, top: [
+      { n: 'Esteve Badía', pts: 87.5, det: '1 partido · 7,3 de media · 1 gol · 2 premios de puesto' },
+      { n: 'Sergio Gutiérrez', pts: 85.5, det: '1 partido · 7,8 de media · 1 MVP' },
+      { n: 'Albert González', pts: 75.5, det: '1 partido · 7,0 de media · 1 premio de puesto' },
+      { n: 'Enrik Vera', pts: 66.5, det: '1 partido · 6,5 de media' },
+      { n: 'Kraniel', pts: 64.5, det: '1 partido · 6,3 de media' } ] }
   ];
   window.RAYO_MESES = MESES;
   function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
@@ -5398,9 +5405,9 @@
     var box = document.getElementById('pr-mes-box');
     if(box){ box.innerHTML = MESES.slice().reverse().map(function(m){
       var w = m.top[0], j = jug(w.n);
-      return '<div class="mes-card"><div class="mes-foto">' + (j && j.foto ? '<img src="' + j.foto + '" alt="">' : ini(w.n)) + '</div><div><div class="mes-corona">👑 Jugador de ' + m.mes + ' · ' + m.jornadas + '</div><div class="mes-nombre">' + esc(w.n) + '</div><div class="mes-det">' + w.det + '</div><div class="mes-pts">' + f1(w.pts) + ' pts</div></div></div>' +
-        '<div class="mes-seg">' + m.top.slice(1).map(function(t, i){ return '<div class="f"><span class="p">' + (i + 2) + '</span><span>' + esc(t.n) + '<small>' + t.det + '</small></span><span class="c">' + f1(t.pts) + '</span></div>'; }).join('') + '</div>';
-    }).join('<div style="height:14px"></div>'); }
+      return '<div class="mes-card"><div class="mes-foto">' + (j && j.foto ? '<img src="' + j.foto + '" alt="">' : ini(w.n)) + '</div><div><div class="mes-corona">' + (m.prov ? '🔥 Líder de ' + m.mes + ' · ' + m.jornadas + ' (provisional)' : '👑 Jugador de ' + m.mes + ' · ' + m.jornadas) + '</div><div class="mes-nombre">' + esc(w.n) + '</div><div class="mes-det">' + w.det + '</div><div class="mes-pts">' + f1(w.pts) + ' pts</div></div></div>' +
+        '<div class="mes-seg">' + m.top.slice(1).map(function(t, i){ return '<div class="f"><span class="p">' + (i + 2) + '</span><span>' + esc(t.n) + '<small>' + t.det + '</small></span><span class="c">' + f1(t.pts) + '</span></div>'; }).join('') + '</div>' + (m.prov ? '<p class="mes-nota">Ranking en juego: se actualiza tras cada jornada. Cuentan todos los que han jugado, sin mínimo de partidos.</p>' : '');
+    }).join('<div style="height:22px"></div>'); }
     /* última jornada en portada */
     var cards = document.querySelectorAll('#resultados .resultado-card'); var c = cards[0], ul = document.getElementById('ult-jor'); if(!c || !ul) return;
     var q = function(s){ var e = c.querySelector(s); return e ? e.textContent.trim() : ''; };
