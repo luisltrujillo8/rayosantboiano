@@ -2968,6 +2968,8 @@
       const VALOR_PREV = {
         'Enrik Vera': 26.6, 'Esteve Badía': 28.3, 'Luis López': 22.2, 'Kirian Esteras': 22.6, 'Albert González': 27.9, 'Sergio Gutiérrez': 19.5, 'Ivan Mosby': 14.0, 'Carlos': 17.0, 'Rubén Acedo': 13.3, 'Daniel Kraniel': 16.8, 'Papu': 8.0, 'David Jofra': 5.6, 'Diego': 2.9, 'Fran': 2.2, 'Víctor Comes': 6.2
       };
+      // Partidos jugados sin nota (no puntuado). Se suman a los PJ de la ficha.
+      const PJ_EXTRA = { 'Víctor Comes': 1 };
       /* Posiciones: editar aquí. prim = posición principal (para la lógica: portero del quinteto…), cod = lo que se muestra, txt = texto largo */
       const POSI = {
         'Luis López':{prim:'DEL',cod:'DEL/POR',txt:'Delantero / Portero'}, 'Enrik Vera':{prim:'DEF',cod:'DEF',txt:'Defensa'},
@@ -3028,7 +3030,7 @@
           });
           lista.push({
             nombre, posTxt: (POSI[nombre]||{}).txt || posTxt, pos: (POSI[nombre]||{}).prim || 'JUG', posShow: (POSI[nombre]||{}).cod || 'JUG', rol: ROLN[nombre] || '',
-            foto: img ? img.getAttribute('src') : '', vals, pj: vals.length, media, ultima,
+            foto: img ? img.getAttribute('src') : '', vals, pj: Math.max(vals.length, PJ_EXTRA[nombre] || 0), media, ultima,
             goles: goles[nombre] || 0, mvp: nMvp, valor: VALOR[nombre], delta: VALOR[nombre] - (VALOR_PREV[nombre] !== undefined ? VALOR_PREV[nombre] : VALOR[nombre])
           });
         });
@@ -4635,7 +4637,7 @@
       function cartaDatos(j){
         const maxG = Math.max.apply(null, J.map(p => p.gpp || 0)) || 1, maxV = Math.max.apply(null, J.map(p => p.valor)) || 1;
         const cl = x => Math.max(0, Math.min(99, Math.round(x)));
-        const tiene = j.pj > 0;
+        const tiene = j.media !== null;
         return { nombre: j.nombre, ovr: tiene ? Math.round(j.media * 10) : null, pos: j.posShow || j.pos, tier: tier(j.media), adj: ADJ[j.nombre] || 'Rayista', attr: [
           ['NOT', tiene ? cl(j.media * 10) : '--'], ['MEJ', tiene ? cl(j.best * 10) : '--'], ['REG', j.std !== null ? cl(100 - j.std * 30) : '--'],
           ['GOL', tiene ? cl(j.gpp / maxG * 99) : '--'], ['PRE', nJ ? cl(j.pj / nJ * 100) : '--'], ['VAL', cl(j.valor / maxV * 99)] ] };
@@ -4648,7 +4650,7 @@
         const info = infoPlantilla(j.nombre);
         const maxG = Math.max.apply(null, J.map(p => p.gpp || 0)) || 1, maxV = Math.max.apply(null, J.map(p => p.valor)) || 1;
         const cl = x => Math.max(0, Math.min(99, Math.round(x)));
-        const tiene = j.pj > 0;
+        const tiene = j.media !== null;
         const attr = [
           ['NOT', tiene ? cl(j.media * 10) : '--'], ['MEJ', tiene ? cl(j.best * 10) : '--'], ['REG', j.std !== null ? cl(100 - j.std * 30) : '--'],
           ['GOL', tiene ? cl(j.gpp / maxG * 99) : '--'], ['PRE', nJ ? cl(j.pj / nJ * 100) : '--'], ['VAL', cl(j.valor / maxV * 99)]
